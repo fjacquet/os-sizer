@@ -18,3 +18,13 @@ eslint 10 and typescript-estree require minimatch ^10, and no released parent ac
 Not reachable: patterns come from repo-owned lint config, never from untrusted input; worst case
 is a hung local build. Re-check at expiry; drop once the toolchain accepts minimatch >=11.0.1.
 """
+
+[[IgnoredVulns]]
+id = "GHSA-mp7h-j8pr-w35w"
+ignoreUntil = 2026-12-21
+reason = """
+vue-i18n prototype pollution via mergeLocaleMessage/mergeDateTimeFormat/mergeNumberFormat. Fixed in 11.4.14
+per the GHSA record; installed 11.4.26 is patched. The OSV record (published 2026-12-04) carries an
+open-ended 'introduced 7.0.0' range with no fixed event, so it matches every version. Data error, not a
+vulnerable install. Drop once OSV corrects the range (re-check at expiry).
+"""
