@@ -220,6 +220,8 @@
     "zeroPodsWithResources": "Pod count is zero but CPU/RAM requests are set — check your workload profile",
     "odfIncompatibleTopology": "ODF storage is not compatible with SNO, MicroShift, or Managed Cloud topologies",
     "rhacmNoClusters": "RHACM is enabled but no managed cluster count is set — enter expected cluster count",
+    "workloadExceedsFixedNodes": "The workload exceeds the capacity of this fixed-size topology (70% target). The BoM shown is the Red Hat minimum and cannot host it: choose Standard HA or larger nodes.",
+    "vmExceedsNode": "At least one VM is larger than a worker node (RAM plus overhead): it cannot be scheduled. Use nodes with more RAM or resize the VM.",
     "virtNoVms": "No VMs defined — add at least one VM class with a non-zero count.",
     "virtOvercommitRange": "CPU overcommit ratio should be between 1 and 10 (KubeVirt maximum)."
   },

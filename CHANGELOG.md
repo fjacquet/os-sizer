@@ -7,6 +7,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+---
+
+## [2.4.0] — 2027-01-02
+
+New errors and larger control planes can appear on existing sessions and links.
+
+### Fixed
+
+- Compact, SNO, two-node arbiter and fencing topologies now raise an error when the pod workload exceeds the minimum nodes they are sized with (previously ignored).
+- A VM larger than one worker node (RAM plus KubeVirt overhead) is now an error, in virtualization mode and with the virt add-on.
+- Control plane (and infra) sizing counts the add-on worker pools: virtualization, GPU, ODF and RHACM.
+- PPTX and CSV exports carry the same warnings as the results screen.
+
 ### Security
 
 - Full npm refresh: `dompurify` 3.4.16, `brace-expansion` 5.0.12 and others (7 of 8 OSV findings). `braces` 3.0.3 (GHSA-vfj7-8cjw-p6xm) has no fix and is waived as dev-only until 2026-12-31 in `osv-scanner.toml`.

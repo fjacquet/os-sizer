@@ -220,6 +220,8 @@
     "zeroPodsWithResources": "Pod-Anzahl ist null, aber CPU/RAM-Anforderungen sind gesetzt — prüfen Sie Ihr Arbeitslastprofil",
     "odfIncompatibleTopology": "ODF-Speicher ist nicht kompatibel mit SNO-, MicroShift- oder verwalteten Cloud-Topologien",
     "rhacmNoClusters": "RHACM ist aktiviert, aber keine Anzahl verwalteter Cluster angegeben — geben Sie die erwartete Cluster-Anzahl ein",
+    "workloadExceedsFixedNodes": "Die Workload übersteigt die Kapazität dieser Topologie mit fester Größe (Ziel 70 %). Die angezeigte BoM ist das Red-Hat-Minimum und kann sie nicht aufnehmen: Standard HA oder größere Nodes wählen.",
+    "vmExceedsNode": "Mindestens eine VM ist größer als ein Worker-Node (RAM plus Overhead): Sie kann nicht eingeplant werden. Nodes mit mehr RAM verwenden oder die VM verkleinern.",
     "virtNoVms": "Keine VMs definiert — fügen Sie mindestens eine VM-Klasse mit einer Anzahl größer null hinzu.",
     "virtOvercommitRange": "Das CPU-Overcommit-Verhältnis sollte zwischen 1 und 10 liegen (KubeVirt-Maximum)."
   },

@@ -20,7 +20,9 @@ export function assembleVirtCluster(virt: VirtConfig): ClusterSizing {
     storageGB: WORKER_MIN.storageGB,
   }
 
-  const cpSpec = cpSizing(worker.totalNodes)
+  const odfNodes: NodeSpec | null = virt.storageBackend === 'odf' ? calcODF(0) : null
+  // ODF nodes are workers too for control-plane sizing.
+  const cpSpec = cpSizing(worker.totalNodes + (odfNodes?.count ?? 0))
   const masterNodes: NodeSpec = {
     count: CP_MIN.count,
     vcpu: Math.max(cpSpec.vcpu, CP_MIN.vcpu),
@@ -28,7 +30,6 @@ export function assembleVirtCluster(virt: VirtConfig): ClusterSizing {
     storageGB: CP_MIN.storageGB,
   }
 
-  const odfNodes: NodeSpec | null = virt.storageBackend === 'odf' ? calcODF(0) : null
   const virtStorageGB = Math.round(storage.rawGB)
 
   const pools: (NodeSpec | null)[] = [masterNodes, virtWorkerNodes, odfNodes]
