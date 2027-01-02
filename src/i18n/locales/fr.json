@@ -220,6 +220,8 @@
     "zeroPodsWithResources": "Le nombre de pods est zéro mais des demandes CPU/RAM sont définies — vérifiez votre profil de charge",
     "odfIncompatibleTopology": "Le stockage ODF n'est pas compatible avec les topologies SNO, MicroShift ou Cloud géré",
     "rhacmNoClusters": "RHACM est activé mais aucun nombre de clusters gérés n'est défini — saisissez le nombre de clusters attendu",
+    "workloadExceedsFixedNodes": "La charge dépasse la capacité de cette topologie à taille fixe (cible 70 %). Le BoM affiché est le minimum Red Hat et ne peut pas l'héberger : choisissez Standard HA ou des nœuds plus grands.",
+    "vmExceedsNode": "Au moins une VM est plus grande qu'un nœud worker (RAM et surcoût) : elle ne peut pas être planifiée. Utilisez des nœuds avec plus de RAM ou réduisez la VM.",
     "virtNoVms": "Aucune VM définie — ajoutez au moins une classe de VM avec un nombre non nul.",
     "virtOvercommitRange": "Le ratio de surallocation CPU doit être compris entre 1 et 10 (maximum KubeVirt)."
   },

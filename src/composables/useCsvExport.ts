@@ -1,5 +1,7 @@
 // CSV export composable — plain TypeScript, no external libraries
 import { useInputStore } from '@/stores/inputStore'
+import { i18n } from '@/i18n'
+import type { ValidationWarning } from '@/engine/types'
 import { useCalculationStore } from '@/stores/calculationStore'
 import type { ClusterSizing, NodeSpec, VmClass } from '@/engine/types'
 import { downloadBlob } from './utils/download'
@@ -109,6 +111,24 @@ export function buildMultiClusterCsvContent(
   return sections.join('\n')
 }
 
+/** Same warnings as the results screen. */
+export function buildWarningsCsv(warnings: { severity: string; text: string }[]): string {
+  return [
+    'Severity,Message',
+    ...warnings.map((w) => `${w.severity},"${w.text.replace(/"/g, '""')}"`),
+  ].join('\n')
+}
+
+function warningsSection(results: { validationErrors: ValidationWarning[] }[], names: string[]) {
+  const rows = results.flatMap((r, i) =>
+    r.validationErrors.map((w) => ({
+      severity: w.severity,
+      text: (names.length > 1 ? `${names[i]}: ` : '') + i18n.global.t(w.messageKey),
+    })),
+  )
+  return rows.length ? `\n\n${buildWarningsCsv(rows)}` : ''
+}
+
 export function generateCsvReport(): void {
   const input = useInputStore()
   const calc = useCalculationStore()
@@ -116,7 +136,12 @@ export function generateCsvReport(): void {
   if (input.clusters.length >= 2) {
     // Multi-cluster path
     const clusterSizings = calc.clusterResults.map((r) => r.sizing)
-    const csv = buildMultiClusterCsvContent(input.clusters, clusterSizings, calc.aggregateTotals)
+    const csv =
+      buildMultiClusterCsvContent(input.clusters, clusterSizings, calc.aggregateTotals) +
+      warningsSection(
+        calc.clusterResults,
+        input.clusters.map((c) => c.name),
+      )
     const filename = `os-sizer-all-clusters-${new Date().toISOString().split('T')[0]}.csv`
     downloadBlob(csv, filename, 'text/csv; charset=utf-8')
   } else {
@@ -130,6 +155,10 @@ export function generateCsvReport(): void {
         ? `${buildVmClassCsv(cluster.virt.vmClasses)}\n\n${buildCsvContent(result.sizing)}`
         : buildCsvContent(result.sizing)
     const filename = `os-sizer-${cluster.name.replace(/\s+/g, '-').toLowerCase()}-${new Date().toISOString().split('T')[0]}.csv`
-    downloadBlob(csv, filename, 'text/csv; charset=utf-8')
+    downloadBlob(
+      csv + warningsSection([result], [cluster.name]),
+      filename,
+      'text/csv; charset=utf-8',
+    )
   }
 }

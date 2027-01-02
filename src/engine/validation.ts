@@ -1,7 +1,16 @@
 // Input validation for ClusterConfig — zero Vue imports (ENG-09)
 // Returns ValidationWarning[] — never throws.
 import type { ClusterConfig, ValidationWarning } from './types'
-import { WORKER_MIN } from './constants'
+import {
+  WORKER_MIN,
+  KUBEVIRT_INFRA_RAM_PER_NODE_GB,
+  MAX_PODS_PER_NODE,
+  TARGET_UTILIZATION,
+} from './constants'
+import { calcCluster } from './calculators'
+import { allocatableRamGB } from './formulas'
+import { perVmMemoryOverheadMiB } from './shared/reservations'
+import { createDefaultVirtConfig } from './defaults'
 
 /**
  * Validate ClusterConfig inputs and return warnings/errors.
@@ -139,5 +148,53 @@ export function validateInputs(config: ClusterConfig): ValidationWarning[] {
     }
   }
 
+  if (exceedsFixedNodes(config)) {
+    warnings.push({
+      code: 'WORKLOAD_EXCEEDS_FIXED_NODES',
+      severity: 'error',
+      messageKey: 'validation.workloadExceedsFixedNodes',
+    })
+  }
+
+  if (hasVmLargerThanNode(config)) {
+    warnings.push({
+      code: 'VM_EXCEEDS_NODE',
+      severity: 'error',
+      messageKey: 'validation.vmExceedsNode',
+    })
+  }
+
   return warnings
+}
+
+const FIXED_TOPOLOGIES = ['compact-3node', 'sno', 'two-node-arbiter', 'two-node-fencing']
+
+/** These topologies are sized at the Red Hat minimum: check the pods actually fit on it. */
+function exceedsFixedNodes(config: ClusterConfig): boolean {
+  if (config.mode === 'virtualization' || !FIXED_TOPOLOGIES.includes(config.topology)) return false
+  const { totalPods, podCpuMillicores, podMemMiB } = config.workload
+  const nodes = calcCluster(config).sizing.masterNodes
+  return (
+    totalPods > nodes.count * MAX_PODS_PER_NODE ||
+    (totalPods * podCpuMillicores) / 1000 > nodes.count * nodes.vcpu * TARGET_UTILIZATION ||
+    (totalPods * podMemMiB) / 1024 >
+      nodes.count * allocatableRamGB(nodes.ramGB) * TARGET_UTILIZATION
+  )
+}
+
+/** A VM cannot span nodes: its guest RAM plus overhead must fit on one. */
+function hasVmLargerThanNode(config: ClusterConfig): boolean {
+  const withOverhead = (vcpu: number, ramGB: number) =>
+    ramGB + perVmMemoryOverheadMiB(vcpu, ramGB) / 1024
+  if (config.mode === 'virtualization') {
+    const virt = config.virt ?? createDefaultVirtConfig()
+    const room = allocatableRamGB(virt.nodeShape.ramGB) - KUBEVIRT_INFRA_RAM_PER_NODE_GB
+    return virt.vmClasses.some((c) => c.count > 0 && withOverhead(c.vcpu, c.ramGB) > room)
+  }
+  const { virtEnabled, vmCount, virtAvgVmVcpu, virtAvgVmRamGB } = config.addOns
+  return (
+    virtEnabled &&
+    vmCount > 0 &&
+    withOverhead(virtAvgVmVcpu, virtAvgVmRamGB) > allocatableRamGB(config.workload.nodeRamGB)
+  )
 }

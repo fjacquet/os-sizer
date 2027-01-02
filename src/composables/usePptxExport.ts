@@ -3,6 +3,8 @@
 // pptxgenjs dynamically imported to keep out of main bundle
 
 import { useInputStore } from '@/stores/inputStore'
+import { i18n } from '@/i18n'
+import type { ValidationWarning } from '@/engine/types'
 import { useCalculationStore } from '@/stores/calculationStore'
 import type {
   ClusterConfig,
@@ -482,6 +484,32 @@ function addClusterSlide(pptx: any, cluster: { name: string }, sizing: ClusterSi
   })
 }
 
+/** One slide per cluster that has warnings: same messages as the results screen. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function addWarningsSlide(pptx: any, name: string, warnings: ValidationWarning[]): void {
+  if (warnings.length === 0) return
+  const slide = pptx.addSlide()
+  slide.addShape('rect', { x: 0, y: 0, w: 13.33, h: 0.6, fill: { color: NAVY } })
+  slide.addText('Warnings — ' + name, {
+    x: 0.3,
+    y: 0,
+    w: 13.0,
+    h: 0.6,
+    fontSize: 20,
+    bold: true,
+    color: WHITE,
+    valign: 'middle',
+    fontFace: PPTX_FONT.body,
+  })
+  slide.addText(
+    warnings.map((w) => ({
+      text: `${w.severity.toUpperCase()}: ${i18n.global.t(w.messageKey)}`,
+      options: { breakLine: true, color: w.severity === 'error' ? 'C00000' : PPTX_COLORS.black },
+    })),
+    { x: 0.5, y: 1.0, w: 12.3, h: 6.0, fontSize: 14, valign: 'top', fontFace: PPTX_FONT.body },
+  )
+}
+
 // ── Main export function ──────────────────────────────────────────────────────
 
 export async function generatePptxReport(): Promise<void> {
@@ -512,6 +540,7 @@ export async function generatePptxReport(): Promise<void> {
       const sizing = result.sizing
       clusterTotals.push(sizing.totals)
       addClusterSlide(pptx, cluster, sizing)
+      addWarningsSlide(pptx, cluster.name, result.validationErrors)
       if (cluster.mode === 'virtualization' && cluster.virt) {
         addVmClassSlide(pptx, cluster.name, cluster.virt.vmClasses, sizing.virtMetrics ?? null)
       }
@@ -696,6 +725,7 @@ export async function generatePptxReport(): Promise<void> {
       addVmClassSlide(pptx, cluster.name, cluster.virt.vmClasses, sizing.virtMetrics ?? null)
     }
 
+    addWarningsSlide(pptx, cluster.name, result.validationErrors)
     const filename = `os-sizer-${cluster.name.replace(/\s+/g, '-').toLowerCase()}-${new Date().toISOString().split('T')[0]}.pptx`
     await pptx.writeFile({ fileName: filename })
   }

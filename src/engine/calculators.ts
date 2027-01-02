@@ -531,6 +531,26 @@ export function calcCluster(config: ClusterConfig): {
     )
   }
 
+  // Control plane and infra are sized on all worker nodes, add-on pools included.
+  // Runs before RHOAI, which adds its overhead on top of the infra nodes.
+  const addOnWorkers = (sizing.virtWorkerNodes?.count ?? 0) + (sizing.gpuNodes?.count ?? 0)
+  if (config.topology === 'standard-ha') {
+    const workers =
+      addOnWorkers +
+      (sizing.workerNodes?.count ?? 0) +
+      (sizing.odfNodes?.count ?? 0) +
+      (sizing.rhacmWorkers?.count ?? 0)
+    const cp = cpSizing(workers)
+    sizing.masterNodes = {
+      ...sizing.masterNodes,
+      vcpu: Math.max(cp.vcpu, CP_MIN.vcpu),
+      ramGB: Math.max(cp.ramGB, CP_MIN.ramGB),
+    }
+    if (sizing.infraNodes) {
+      sizing.infraNodes = { ...sizing.infraNodes, ...infraNodeSizing(workers) }
+    }
+  }
+
   // Phase 11: RHOAI worker floor + infra overhead (RHOAI-02, RHOAI-03)
   if (config.addOns.rhoaiEnabled) {
     calcRHOAI(sizing, config.addOns.infraNodesEnabled)
